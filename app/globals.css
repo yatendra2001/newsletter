@@ -1,0 +1,1188 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Tokens
+
+   One near-neutral ramp with the faintest warmth, so nothing reads as
+   blue-grey UI and nothing reads as sepia either. Every text colour clears
+   4.5:1 on its background in both themes, the quiet tones here are quiet by
+   hue, never by failing contrast.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg: #fdfdfc;           /* paper, a hair off pure white */
+  --surface: #f4f4f2;
+  --text: #1c1b18;         /* 16.9:1, warm near-black; pure black is harsher */
+  --text-muted: #605e58;   /* 6.4:1, dates, deks, captions, nav            */
+  --text-faint: #6e6b64;   /* 5.2:1, quiet by tone, not by contrast        */
+  --border: #e9e8e4;
+  --border-strong: #d6d4ce;
+  --accent: #9a3b2c;       /* 6.8:1, prose-link hover, and nothing else    */
+  --selection: #eae7dd;
+
+  /* Weights live here so the whole page can be re-tuned from one place.
+     These are variable-axis values, not the usual 400/600 snap: at these
+     sizes 600 reads as a different voice, while 550 reads as the same voice
+     speaking up. */
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-strong: 550;
+  --weight-display: 560;
+
+  --measure: 640px;        /* ≈72ch at 18px Inter */
+  --shell: 720px;
+  --rail: 96px;
+  --pad: 24px;
+
+  /* 0.5px where the display can draw it, 1px where it cannot. */
+  --hairline: 1px;
+
+  color-scheme: light;
+}
+
+@media (min-resolution: 192dpi), (-webkit-min-device-pixel-ratio: 2) {
+  :root {
+    --hairline: 0.5px;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #111110;
+  --surface: #1a1a18;
+  --text: #dbdad6;         /* 13.5:1, deliberately not 16:1; see note below */
+  --text-muted: #a19f98;   /* 7.1:1  */
+  --text-faint: #8b8983;   /* 5.4:1  */
+  --border: #262623;
+  --border-strong: #3b3a36;
+  --accent: #e0907a;
+  --selection: #2e2d29;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Three breakpoints, matching the design's own, nothing else exists. */
+  --breakpoint-sm: 30rem; /* 480px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 64rem; /* 1024px */
+}
+
+/*
+ * Everything below lives in Tailwind's own cascade layers.
+ *
+ * Unlayered CSS outranks every layered rule, so leaving these classes
+ * unlayered would silently beat any Tailwind utility that touched the same
+ * property. Layering keeps utilities able to override, which is what anyone
+ * editing a component will expect.
+ */
+
+@layer base {
+  /* ══════════════════════════════════════════════════════════════════════════
+     Base
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    /* Inter ships an optical-size axis. `auto` drives it from the rendered
+       size, which is exactly the behaviour we want, text sizes get open
+       apertures and looser spacing, display sizes get the tighter cut. */
+    font-optical-sizing: auto;
+  }
+
+  /* Anchored headings clear the top of the viewport. */
+  [id] {
+    scroll-margin-top: 3rem;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-weight: var(--weight-normal);
+    font-synthesis-weight: none;
+    /* Inter is designed for this; without it the light theme looks chalky. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* A full-bleed figure is 100vw, and on any platform that shows a
+       permanent scrollbar 100vw is wider than the space actually available,
+       which would leave the whole page scrollable sideways by a few pixels.
+       `clip` rather than `hidden`: hidden would make this a scroll container
+       and break `position: sticky` anywhere inside it. It pairs legally with
+       a visible y-axis, so vertical scrolling is untouched. */
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--selection);
+    color: var(--text);
+  }
+
+  /* One ring, everywhere, never removed. Neutral rather than accent-coloured:
+     a coloured focus ring competes with the page instead of marking it. */
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* The entire motion budget: colour, decoration, border, ring. Never
+     `transition: all`, that animates properties nobody intended. */
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  summary {
+    transition:
+      color 150ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      text-decoration-color 150ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      border-color 150ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      opacity 150ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      box-shadow 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  /* `.spinner` is exempt, and has to be exempted *here*.
+
+     This reset is `!important` in the first layer, which is the strongest
+     position in the whole author stylesheet: important declarations apply
+     layers in reverse, so nothing in `components` can outrank it, with or
+     without `!important` of its own. Left alone it would pin the submit
+     spinner to a single 0.01ms cycle, i.e. a motionless dot, which is
+     precisely the "is this thing broken?" state the spinner exists to
+     answer. Its reduced-motion form fades rather than turns, and opacity is
+     not the kind of motion this query is asking us to stop. */
+  @media (prefers-reduced-motion: reduce) {
+    *:not(.spinner),
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* ══════════════════════════════════════════════════════════════════════════
+     The column
+
+     One centred measure, the same on every screen. Dates and reading times sit
+     directly above the thing they describe.
+
+     There used to be a hanging rail here, a fixed column to the left holding
+     every date, right-aligned on a dead-straight edge. It is a lovely device
+     in print and it read as misaligned debris on the web: a small grey number
+     floating in the margin, connected to nothing the eye had reached yet.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .rail-grid {
+    width: 100%;
+    padding-inline: var(--pad);
+    margin-inline: auto;
+    max-width: calc(var(--measure) + var(--pad) * 2);
+  }
+
+  .measure-cell {
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --pad: 32px;
+    }
+  }
+
+  @media (max-width: 399px) {
+    :root {
+      --pad: 20px;
+    }
+  }
+
+  /* Visible only to screen readers, and to keyboard users once focused. */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 50;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: var(--weight-medium);
+    padding: 10px 16px;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+  .skip-link:focus {
+    left: 16px;
+    top: 16px;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     Typographic roles
+
+     Letter-spacing tightens as size grows, Inter is drawn for that, and
+     without it large text looks loose and small text looks cramped.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  /* The imprint: the name is set small, the sentence is set large. The reader
+     meets the tagline before the person. */
+  .masthead-name {
+    font-size: 12px;
+    line-height: 1;
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .tagline {
+    font-size: 20px;
+    line-height: 1.35;
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.021em;
+    color: var(--text);
+    /* No max-width: at 24px the tagline fits the measure on one line, and one
+       line reads as a statement rather than a stanza. `balance` handles the
+       wrap on narrow screens. */
+    text-wrap: balance;
+  }
+
+  .page-title {
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.022em;
+    color: var(--text);
+    text-wrap: balance;
+  }
+
+  .article-title {
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.028em;
+    color: var(--text);
+    text-wrap: balance;
+    margin-block-end: 0;
+  }
+
+  @media (min-width: 768px) {
+    .masthead-name {
+      font-size: 13px;
+    }
+    .tagline {
+      font-size: 24px;
+      letter-spacing: -0.024em;
+    }
+    .page-title {
+      font-size: 28px;
+    }
+    .article-title {
+      font-size: 40px;
+      letter-spacing: -0.032em;
+    }
+  }
+
+  /* The homepage's opening paragraph: quieter than the tagline, still prose. */
+  .bio {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    max-width: 46ch;
+  }
+
+  /* One line of running text at reading size, the "Thanks for reading" note,
+     the subscribe copy, the confirmation, the unsubscribe result. */
+  .note {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .note-muted {
+    color: var(--text-muted);
+  }
+
+  @media (min-width: 768px) {
+    .bio,
+    .note {
+      font-size: 17px;
+    }
+  }
+
+  .meta {
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: var(--weight-normal);
+    color: var(--text-muted);
+    /* Fixed-width digits, so the rail's right edge never jitters and a
+       changing subscriber count never nudges the text beside it. */
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .label {
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+
+  .ui {
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: var(--weight-normal);
+    color: var(--text-muted);
+  }
+
+  /* Navigational links: no underline until hover. A distinct species from the
+     underlined links inside prose. */
+  .nav-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding-block: 12px;
+    margin-block: -12px;
+    display: inline-block;
+  }
+  .nav-link[data-current='true'] {
+    color: var(--text);
+  }
+  /* Hover states only where hovering exists. On a phone these would fire on
+     tap and stick, which reads as a bug. */
+  @media (hover: hover) {
+    .nav-link:hover {
+      color: var(--text);
+    }
+  }
+  .nav-link:focus-visible {
+    color: var(--text);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     The writing list
+
+     Rules appear only *between* items, never above the first or below the
+     last, and never around anything. There is not one card on this site.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .entry {
+    position: relative;
+    padding-block: 18px;
+  }
+  .entry + .entry {
+    border-top: var(--hairline) solid var(--border);
+  }
+
+  /* Date and reading time, as one quiet line above the title. */
+  .entry-meta {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .entry-readtime::before {
+    content: ' · ';
+  }
+
+  .entry-title {
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: var(--weight-strong);
+    letter-spacing: -0.014em;
+    color: var(--text);
+    text-wrap: pretty;
+  }
+
+  .entry-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Stretched hit area, the whole row is the link, without breaking semantics
+     the way `display: contents` would. */
+  .entry-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  /* The title's weight never changes on hover; only its colour and underline
+     do. A weight change would reflow the line and shift the row. */
+  @media (hover: hover) {
+    .entry:hover .entry-title {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-decoration-color: var(--text-faint);
+      text-underline-offset: 3px;
+    }
+  }
+  .entry:focus-within .entry-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--text-faint);
+    text-underline-offset: 3px;
+  }
+
+  .entry-dek {
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+
+  /* The lead piece: the same row, given room to say what it is. */
+  .lead-title {
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -0.022em;
+  }
+  .lead-read {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--text-muted);
+  }
+  /* The arrow travels a couple of pixels on hover. It is the only thing on the
+     public site that moves, and it moves because the reader pointed at it. */
+  .lead-read-arrow {
+    display: inline-block;
+    transition: transform 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  @media (hover: hover) {
+    .entry:hover .lead-read {
+      color: var(--text);
+    }
+    .entry:hover .lead-read-arrow,
+    .nav-link:hover .lead-read-arrow {
+      transform: translateX(2px);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .entry {
+      padding-block: 20px;
+    }
+    .entry-title {
+      font-size: 19px;
+    }
+    .lead-title {
+      font-size: 23px;
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     Prose
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .prose {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--text);
+    hanging-punctuation: first last;
+    hyphens: none;
+  }
+
+  @media (min-width: 768px) {
+    .prose {
+      font-size: 18px;
+    }
+  }
+
+  .prose p {
+    margin-block-end: 1.45em;
+  }
+  .prose h2 {
+    font-size: 19px;
+    line-height: 1.3;
+    font-weight: var(--weight-strong);
+    letter-spacing: -0.018em;
+    margin-block: 2.4em 0.6em;
+    text-wrap: balance;
+  }
+  .prose h3 {
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: var(--weight-strong);
+    letter-spacing: -0.012em;
+    margin-block: 1.9em 0.5em;
+    text-wrap: balance;
+  }
+  .prose h4 {
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-block: 2em 0.6em;
+  }
+
+  @media (min-width: 768px) {
+    .prose h2 {
+      font-size: 21px;
+    }
+    .prose h3 {
+      font-size: 18px;
+    }
+  }
+
+  .prose strong {
+    font-weight: var(--weight-strong);
+  }
+  .prose em {
+    font-style: italic;
+  }
+
+  /* Two-tier underlining: reading links are underlined at rest, because on a
+     phone there is no hover with which to discover them. Only the decoration
+     colour moves, the text colour never does, so a paragraph full of links
+     still reads as one continuous block. */
+  .prose a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.19em;
+    text-decoration-color: var(--text-faint);
+    text-decoration-skip-ink: auto;
+  }
+  @media (hover: hover) {
+    .prose a:hover {
+      text-decoration-color: var(--accent);
+    }
+  }
+  .prose a:focus-visible {
+    text-decoration-color: var(--accent);
+  }
+
+  .prose ul,
+  .prose ol {
+    margin-block: 0 1.45em;
+    padding-inline-start: 1.3em;
+  }
+  .prose ul {
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li {
+    margin-bottom: 0.45em;
+  }
+  .prose li::marker {
+    color: var(--text-faint);
+  }
+  .prose li > ul,
+  .prose li > ol {
+    margin-block: 0.45em;
+  }
+
+  /* The quote's text lands on the measure; only the rule hangs left. Set in
+     the same face at the same weight, an italic sans is a worse quote than an
+     upright one, and the rule already says what it is. */
+  .prose blockquote {
+    margin-block: 1.7em;
+    margin-inline-start: 0;
+    padding-inline-start: 1em;
+    border-inline-start: 2px solid var(--border-strong);
+    color: var(--text-muted);
+  }
+  .prose blockquote p:last-child {
+    margin-block-end: 0;
+  }
+
+  @media (min-width: 768px) {
+    .prose blockquote {
+      margin-inline-start: -1.05em;
+    }
+  }
+
+  /* A section break is an asterism, not a rule. */
+  .prose hr {
+    border: 0;
+    height: auto;
+    margin-block: 2.8em;
+    text-align: center;
+  }
+  .prose hr::before {
+    content: '*  *  *';
+    letter-spacing: 0.6em;
+    font-size: 15px;
+    color: var(--text-faint);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     Pictures
+
+     An image on its own line is rendered as a <figure> and may be drawn at
+     three widths. Everything here is margin arithmetic against the centred
+     measure, never `transform`: a transformed element still occupies its old
+     box, so the text after it would keep the narrow column's spacing.
+
+     The rounded corner that used to be on `.prose img` is gone. Nothing else
+     on this site has one, and a 4px radius on a photograph is the detail that
+     makes a page look like a template.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin-block: 2em;
+  }
+
+  .prose figure {
+    margin-block: 2.4em;
+  }
+  /* Inside a figure the figure owns the spacing, or the caption sits a full
+     paragraph away from the picture it describes. */
+  .prose figure img {
+    width: 100%;
+    margin-block: 0;
+  }
+
+  /* Wider than the reading measure, still centred on it. Collapses back to
+     the column exactly when the viewport can no longer afford the breakout,
+     so there is no separate mobile rule to keep in step. */
+  .prose figure[data-size='wide'] {
+    --figure: min(880px, calc(100vw - var(--pad) * 2));
+    width: var(--figure);
+    margin-left: calc((100% - var(--figure)) / 2);
+  }
+
+  /* Edge to edge. The column is centred, so half the difference between it
+     and the viewport is exactly the distance back to the left edge. */
+  .prose figure[data-size='full'] {
+    --figure: 100vw;
+    width: var(--figure);
+    margin-left: calc((100% - var(--figure)) / 2);
+  }
+
+  /* A caption belongs to the reading column even when the picture does not,
+     and it must not run to the bezel on a full-bleed image. */
+  .prose figure[data-size] figcaption {
+    max-width: var(--measure);
+    margin-inline: auto;
+    padding-inline: var(--pad);
+  }
+
+  .prose figcaption {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+
+  .prose code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    letter-spacing: -0.01em;
+  }
+  .prose :not(pre) > code {
+    background: var(--surface);
+    border-radius: 3px;
+    padding: 0.12em 0.32em;
+  }
+  .prose pre {
+    margin-block: 1.8em;
+    padding: 18px 20px;
+    background: var(--surface);
+    border-radius: 6px;
+    /* A shadow rather than a border: it blends with the surface instead of
+       drawing a hard line around it. */
+    box-shadow: 0 0 0 1px var(--border);
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .prose pre code {
+    font-size: inherit;
+    background: none;
+    padding: 0;
+  }
+  /* Scrollbars are only ever customised inside small elements like this one,
+     never on the page itself. */
+  .prose pre::-webkit-scrollbar {
+    height: 8px;
+  }
+  .prose pre::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 4px;
+  }
+
+  .prose table {
+    width: 100%;
+    margin-block: 1.8em;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  .prose th {
+    text-align: left;
+    font-weight: var(--weight-strong);
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .prose td {
+    padding: 10px 12px 10px 0;
+    border-bottom: var(--hairline) solid var(--border);
+  }
+
+  /* With `defaultColor: false` Shiki emits no `color` at all, only the two
+     custom properties, so BOTH halves have to be written out. Omitting the
+     light rule leaves light-mode code entirely unhighlighted. */
+  .shiki,
+  .shiki span {
+    color: var(--shiki-light);
+  }
+  [data-theme='dark'] .shiki,
+  [data-theme='dark'] .shiki span {
+    color: var(--shiki-dark);
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     Subscribe
+
+     One hairline and an arrow.
+
+     Two earlier attempts were wrong in opposite directions. A field and a
+     filled dark button is the house style of every newsletter product on the
+     web, which is the one thing this site is not. Two separate underlines, one
+     under the input and one under the word "Subscribe", read as more of the
+     horizontal noise the page was already carrying.
+
+     What is left borrows nothing: the same hairline weight as the rule above
+     Writing and the dividers between rows, and an arrow that is quiet until
+     there is something to send.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .subscribe-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 400px;
+    height: 46px;
+    border-bottom: 1px solid var(--border-strong);
+    /* The underline is the control's own edge, so it should not inherit the
+       page's transition on `border-color` twice. */
+    transition: border-color 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .subscribe-row:focus-within {
+    border-bottom-color: var(--text);
+  }
+
+  .field {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--text);
+    font-family: inherit;
+    /* 16px minimum: anything smaller zooms the page on iOS focus. */
+    font-size: 16px;
+  }
+  .field::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
+  /* The container already shows focus, so the field itself needs no ring of
+     its own. Removing it here is safe precisely because `:focus-within` above
+     is doing the work. */
+  .field:focus {
+    outline: none;
+  }
+
+  .submit {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* 44px of touch target around a 20px glyph. */
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: var(--text-faint);
+    font-family: inherit;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  /* Darkens once the field holds something, so the affordance appears exactly
+     when it becomes useful. `:valid` is false while the input is empty because
+     it is `required`, and false again while the address is malformed. */
+  .subscribe-row:focus-within .submit,
+  .field:valid ~ .submit {
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .submit:hover:not(:disabled) {
+      color: var(--text);
+    }
+  }
+  .submit:disabled {
+    cursor: default;
+  }
+
+  /* While sending, the arrow is replaced by a ring of the same optical
+     weight. Both sit in the same 44px flex-centred box, so nothing moves.
+
+     Dimming the arrow was the whole of the old feedback, and it read as the
+     button having gone dead rather than as work in progress. The ring is
+     drawn in border-width rather than as a glyph, which keeps it on the same
+     hairline as the field above it, and it deliberately does not use
+     `currentColor`: the button is disabled while pending, and inheriting
+     that would fade the one element whose job is to look alive. */
+  .spinner {
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid var(--border-strong);
+    border-top-color: var(--text);
+    border-radius: 50%;
+    animation: submit-spin 620ms linear infinite;
+  }
+
+  @keyframes submit-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* What has to go is the rotation, not the reassurance. A full ring
+     breathing in place still says "working" without sweeping anything
+     across the screen. */
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      border-color: var(--text);
+      animation: submit-pulse 1400ms ease-in-out infinite;
+    }
+
+    @keyframes submit-pulse {
+      0%,
+      100% {
+        opacity: 0.25;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (min-width: 768px) {
+    .field {
+      font-size: 17px;
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     Admin
+
+     Same tokens, more furniture, this is the one place a border may close on
+     all four sides, because these are controls, not reading.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .admin {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .admin-label {
+    display: block;
+    font-size: 11px;
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+
+  .admin-input,
+  .admin-textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 0;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+  }
+  .admin-input {
+    height: 38px;
+    padding-inline: 12px;
+  }
+  .admin-textarea {
+    padding: 12px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .admin-input:focus,
+  .admin-textarea:focus {
+    box-shadow: 0 0 0 1px var(--text);
+  }
+
+  .editor {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    tab-size: 2;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     The image line
+
+     One row under the textarea saying what the caret is standing on. It keeps
+     its height whether or not it has anything to say, so the Save row below
+     never jumps as the caret moves through the document.
+
+     A status line rather than a floating palette, matching the toolbar above
+     it: words, not icons; nothing boxed; and it never appears over the text.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  .imgline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    min-height: 34px;
+    margin: 0;
+    padding-block: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-faint);
+  }
+
+  .imgline-dot {
+    color: var(--border-strong);
+    user-select: none;
+  }
+
+  .imgline-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Editable in place: one hairline, and only once you are in it. The
+     subscribe row's device, not a bordered form field. */
+  .imgline-alt {
+    flex: 1 1 16ch;
+    min-width: 10ch;
+    max-width: 40ch;
+    /* Negative margin buys a comfortable hit area without adding row height. */
+    padding-block: 6px;
+    margin-block: -6px;
+    background: none;
+    border: 0;
+    border-bottom: var(--hairline) solid transparent;
+    border-radius: 0;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .imgline-alt::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
+  /* Safe to drop the ring here for the same reason `.field` may drop it: the
+     border below is the focus indicator, and it is always drawn. */
+  .imgline-alt:focus {
+    outline: none;
+    border-bottom-color: var(--text);
+  }
+
+  /* Three words, and the current one is darker. That is the whole control. */
+  .imgline-size {
+    padding-block: 9px;
+    margin-block: -9px;
+    background: none;
+    border: 0;
+    color: var(--text-faint);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .imgline-size[data-current='true'] {
+    color: var(--text);
+  }
+  .imgline-size:disabled {
+    color: var(--border-strong);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .imgline-size:hover:not(:disabled) {
+      color: var(--text);
+    }
+  }
+
+  .imgline-move {
+    padding: 9px 3px;
+    margin-block: -9px;
+    background: none;
+    border: 0;
+    color: var(--text-faint);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    /* `transform` is not in the base transition list, and this is the one
+       place in the admin that borrows the reading page's travelling arrow. */
+    transition:
+      color 150ms cubic-bezier(0.25, 0.1, 0.25, 1),
+      transform 150ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .imgline-move:disabled {
+    color: var(--border-strong);
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .imgline-move:hover:not(:disabled) {
+      color: var(--text);
+    }
+    .imgline-move[data-dir='up']:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    .imgline-move[data-dir='down']:hover:not(:disabled) {
+      transform: translateY(2px);
+    }
+  }
+
+  .imgline .spinner {
+    width: 11px;
+    height: 11px;
+    border-width: 1.25px;
+  }
+
+  /* A file being dragged over the writing area. The textarea's own border is
+     the only thing that changes: no overlay, no dashed rectangle, no wording
+     about dropping files. */
+  .editor[data-dropping='true'] {
+    border-color: var(--text);
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--weight-strong);
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      box-shadow: 0 0 0 1px var(--text);
+    }
+  }
+  .btn:disabled {
+    color: var(--text-faint);
+    cursor: default;
+  }
+
+  /* Exactly one of these per screen. */
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.85;
+      box-shadow: none;
+    }
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+  }
+
+  /* Destructive actions spell the verb out, and are never an icon. */
+  .btn-danger {
+    color: var(--accent);
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  @media (hover: hover) {
+    .btn-danger:hover:not(:disabled) {
+      box-shadow: none;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  .toolbar-btn {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    padding: 7px 9px;
+    cursor: pointer;
+    min-width: 32px;
+  }
+  @media (hover: hover) {
+    .toolbar-btn:hover {
+      color: var(--text);
+      background: var(--surface);
+    }
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .admin-table th {
+    font-size: 11px;
+    font-weight: var(--weight-strong);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    text-align: left;
+    padding: 0 16px 10px 0;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .admin-table td {
+    padding: 12px 16px 12px 0;
+    border-bottom: var(--hairline) solid var(--border);
+    vertical-align: baseline;
+  }
+  .admin-table .num {
+    text-align: right;
+    padding-right: 0;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .admin-table th.num {
+    text-align: right;
+    padding-right: 0;
+  }
+}

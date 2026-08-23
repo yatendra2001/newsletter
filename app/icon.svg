@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!--
+    A tile, not a bare letterform. At 16px in a tab strip a floating glyph
+    disappears into the browser chrome; a solid block holds its shape and is
+    findable by silhouette alone.
+
+    The ground is the site's ink (#1c1b18), not pure black, so the mark belongs
+    to the same palette as the pages it stands for.
+  -->
+  <rect width="32" height="32" rx="7" fill="#1c1b18"/>
+  <!--
+    The Y is stroked with round caps and joins rather than built from squared
+    segments: at this size a mitred junction fills in and reads as a blob,
+    while round terminals stay legible down to 16px and echo the 6-8px radii
+    used across the interface.
+
+    The junction sits at y=17, slightly above the letter's centre, which is
+    where a Y's arms meet in almost every text face. Dropping it to the true
+    centre makes the stem look too long.
+  -->
+  <path d="M9 9.5 L16 17 L23 9.5 M16 17 L16 23.5"
+        fill="none" stroke="#fdfdfc" stroke-width="4.2"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
