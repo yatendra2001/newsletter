@@ -1,0 +1,114 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yaten",
+
+  // Set by @opennextjs/cloudflare. Do not change these two.
+  "main": ".open-next/worker.js",
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+
+  // Pin this. Moving it forward changes runtime behaviour.
+  "compatibility_date": "2025-09-23",
+  // `nodejs_compat` provides the node: builtins; `global_fetch_strictly_public`
+  // is required by @opennextjs/cloudflare.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  "observability": { "enabled": true },
+
+  // The site's address. Because yaten.tv is already on Cloudflare, adding it
+  // here creates the DNS record and issues the certificate automatically.
+  // There is no A record to add by hand.
+  "routes": [
+    {
+      "pattern": "yaten.tv",
+      "custom_domain": true
+    }
+  ],
+
+  "services": [
+    {
+      // Lets the Worker call itself for background revalidation.
+      // `service` must equal `name` above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "yaten"
+    }
+  ],
+
+  "d1_databases": [
+    {
+      // The application database.
+      "binding": "DB",
+      "database_name": "yaten",
+      "database_id": "75341428-41e0-450e-a354-caf2ea595ed5",
+      "migrations_dir": "drizzle",
+      /**
+       * Resolve this binding against the REAL database when something outside
+       * the deployed Worker asks for it, which in practice means `next build`.
+       *
+       * The pages that read D1 are prerendered at build time and then seeded
+       * into the production cache by `opennextjs-cloudflare deploy`. Without
+       * this, that build would read the local Miniflare database and publish
+       * whatever happens to be on the developer's laptop.
+       *
+       * `next dev` is unaffected: next.config.ts initialises the dev context
+       * with `remoteBindings: false`, which overrides this. Deployments are
+       * unaffected too, the running Worker always gets the real binding.
+       */
+      "remote": true
+    },
+    {
+      // OpenNext's tag cache, which is what makes revalidatePath() work.
+      // Same database, it just owns the `revalidations` table.
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "yaten",
+      "database_id": "75341428-41e0-450e-a354-caf2ea595ed5"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      // The ISR cache for rendered pages. R2 rather than KV: KV is eventually
+      // consistent, and OpenNext warns it can serve stale pages indefinitely.
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "yaten-opennext-cache"
+    },
+    {
+      // Images pasted into the editor. Deliberately a separate bucket from the
+      // page cache: that one is disposable and gets emptied on a bad deploy,
+      // this one holds the only copy of something the author put in a post.
+      "binding": "MEDIA",
+      "bucket_name": "yaten-media"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      {
+        // De-duplicates background revalidations. The in-memory queue would be
+        // per-isolate, so the same page could revalidate many times over.
+        "name": "NEXT_CACHE_DO_QUEUE",
+        "class_name": "DOQueueHandler"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler"]
+    }
+  ],
+
+  // No "vars" block: the only public value this site has is the canonical URL,
+  // and NEXT_PUBLIC_* is inlined by Next at build time rather than read from a
+  // binding, so it lives in config/site.ts, where changing it actually works.
+  // Secrets are set with `wrangler secret put`.
+
+  // No "triggers" block. A Cloudflare cron trigger only runs if the Worker
+  // exports a `scheduled()` handler, and the Worker @opennextjs/cloudflare
+  // generates exports only `fetch`, a declared cron would silently never
+  // fire, which is worse than not having one. Email stats refresh from the
+  // button on the admin dashboard, or from any external scheduler calling
+  // /api/cron/refresh-email-stats with the CRON_SECRET bearer token.
+}

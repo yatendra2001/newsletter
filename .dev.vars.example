@@ -1,0 +1,44 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+#
+# In production these are NOT in this file, they are set as Worker secrets:
+#   wrangler secret put BETTER_AUTH_SECRET
+#
+# Plain (non-secret) values like NEXT_PUBLIC_SITE_URL live in wrangler.jsonc
+# under "vars" instead.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Tells Next which .env file to load. Without it "production" is assumed.
+NEXTJS_ENV=development
+
+# ── Auth (required) ──────────────────────────────────────────────────────────
+# Signs session cookies. Generate with:  openssl rand -base64 32
+# Rotating it signs you out everywhere.
+BETTER_AUTH_SECRET=""
+
+# The origin Better Auth issues cookies for. Must match how you reach the site.
+BETTER_AUTH_URL="http://localhost:3000"
+
+# ── Resend (required to send email; everything else works without it) ────────
+# https://resend.com/api-keys
+RESEND_API_KEY=""
+
+# Must be on a domain verified in Resend.
+RESEND_FROM_EMAIL="Yaten <hello@yaten.tv>"
+
+# https://resend.com/audiences, the audience subscribers are added to.
+RESEND_AUDIENCE_ID=""
+
+# Optional. From Resend → Webhooks. Keeps unsubscribes and bounces in sync.
+RESEND_WEBHOOK_SECRET=""
+
+# ── Cron (optional) ──────────────────────────────────────────────────────────
+# Bearer token for the scheduled email-stats refresh. Without it, only the
+# signed-in admin can trigger that endpoint.
+CRON_SECRET=""
+
+# ── Analytics (optional, pick at most one) ───────────────────────────────────
+# These are NEXT_PUBLIC_*, so they are read at build time and belong in
+# wrangler.jsonc "vars" for production, here only for local development.
+NEXT_PUBLIC_PLAUSIBLE_DOMAIN=""
+NEXT_PUBLIC_UMAMI_WEBSITE_ID=""
