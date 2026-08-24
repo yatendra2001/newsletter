@@ -17,7 +17,7 @@ You need Node 20+, a Cloudflare account, and a domain on that account if you
 want one (a `*.workers.dev` address works fine without).
 
 ```bash
-git clone https://github.com/yatendra/yaten.tv.git my-site && cd my-site
+git clone https://github.com/yatendra2001/newsletter.git my-site && cd my-site
 npm install
 npx wrangler login
 npm run setup
