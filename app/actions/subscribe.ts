@@ -21,7 +21,7 @@ import type { SubscribeState } from './state'
  * given address is subscribed. It has to be true in all three cases, which
  * rules out anything that claims something just changed.
  */
-const CONFIRMATION = "Your email is saved. I still don't really know what this is."
+const CONFIRMATION = "Thank you for joining me on this. I'm glad you're here."
 
 /**
  * Subscribe an email address.
@@ -181,16 +181,16 @@ async function followUp(subscriber: NewSubscriber): Promise<void> {
 
     if (claimed.length === 0) return
 
-    const sent = await sendWelcomeEmail({
+    const result = await sendWelcomeEmail({
       to: subscriber.email,
       unsubscribeToken: subscriber.unsubscribeToken,
     })
 
-    // Release the claim if the note never actually left, so a momentary
-    // Resend outage does not cost this address the only welcome it will get.
-    // A successful send is what closes the column for good, so reopening it
-    // here can never produce a second one.
-    if (!sent) {
+    // Release the claim only when the send might succeed on a later attempt.
+    // A momentary Resend outage should not cost this address the one welcome
+    // it will ever get; email simply not being configured should not make
+    // every future subscribe retry it forever.
+    if (result === 'failed') {
       await db
         .update(subscribers)
         .set({ welcomeSentAt: null })

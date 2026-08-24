@@ -28,6 +28,13 @@ export const siteConfig = {
    */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://yaten.tv').replace(/\/$/, ''),
 
+  /**
+   * Where the longer version of who you are lives.
+   *
+   * Linked once, from the welcome note. Set to null to leave it out.
+   */
+  authorUrl: 'https://yatendrakumar.com' as string | null,
+
   /** Public contact address. Set to null to omit it from the footer. */
   email: 'hello@yaten.tv' as string | null,
 
