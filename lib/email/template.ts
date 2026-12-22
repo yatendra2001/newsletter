@@ -118,7 +118,9 @@ export function renderNewsletterText(input: {
     input.title,
     formatDate(input.publishedAt),
     '',
-    input.markdown.trim(),
+    // The Markdown goes out as written, except that `](/slug)` means nothing in
+    // an inbox. Same rule as the HTML version, in lib/email/render.ts.
+    input.markdown.trim().replace(/\]\(\/(?!\/)/g, `](${absoluteUrl('/')}`),
     '',
     `Read on ${siteConfig.url.replace(/^https?:\/\//, '')}: ${absoluteUrl(`/${input.slug}`)}`,
     '',

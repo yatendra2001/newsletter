@@ -8,6 +8,7 @@ import remarkSmartypants from 'remark-smartypants'
 import { unified } from 'unified'
 import type { Processor } from 'unified'
 
+import { absoluteUrl } from '@/config/site'
 import { COLOR_REPLACEMENTS, FALLBACK_LANGUAGE, getHighlighter } from '@/lib/markdown/highlighter'
 import { rehypeImages } from '@/lib/markdown/rehype-images'
 
@@ -80,6 +81,13 @@ function rehypeInlineStyles() {
             child.properties ??= {}
             child.properties.target = '_blank'
             child.properties.rel = 'noopener noreferrer'
+
+            // An inbox has no origin, so a link to another post (`/slug`) goes
+            // nowhere unless it is given one. Images get theirs in rehypeImages.
+            const href = child.properties.href
+            if (typeof href === 'string' && /^\/(?!\/)/.test(href)) {
+              child.properties.href = absoluteUrl(href)
+            }
           }
 
           walk(child, insidePre || child.tagName === 'pre')

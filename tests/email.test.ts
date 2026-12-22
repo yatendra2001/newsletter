@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test, describe } from 'node:test'
 
+import { siteConfig } from '../config/site'
 import { renderMarkdownForEmail } from '../lib/email/render'
 import { renderMarkdown } from '../lib/markdown/render'
 
@@ -38,6 +39,15 @@ describe('email rendering', () => {
     const html = await renderMarkdownForEmail('[archive](https://yaten.tv/writing)')
     assert.match(html, /target="_blank"/)
     assert.match(html, /rel="noopener noreferrer"/)
+  })
+
+  test('links to other posts carry the site address', async () => {
+    const html = await renderMarkdownForEmail(
+      '[post](/starting-again) [out](https://example.com/a) [cdn](//example.com/b)',
+    )
+    assert.ok(html.includes(`href="${siteConfig.url}/starting-again"`), html)
+    assert.ok(html.includes('href="https://example.com/a"'), 'other links must be left alone')
+    assert.ok(html.includes('href="//example.com/b"'), 'a protocol-relative link is not ours')
   })
 
   test('email content is sanitised too', async () => {
