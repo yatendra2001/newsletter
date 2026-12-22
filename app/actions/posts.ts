@@ -86,8 +86,10 @@ export async function savePostAction(
     // once per save, keeps it off every read entirely.
     contentHtml: await renderForStorage(data.content),
     readingTime: calculateReadingTime(data.content),
-    seoDescription: data.seoDescription || null,
-    coverImage: data.coverImage || null,
+    // The editor has no field for these two, so they are only ever set outside
+    // it. A form that does not mention one must leave it alone, not clear it.
+    ...(formData.has('seoDescription') ? { seoDescription: data.seoDescription || null } : {}),
+    ...(formData.has('coverImage') ? { coverImage: data.coverImage || null } : {}),
     updatedAt: new Date(),
   }
 
